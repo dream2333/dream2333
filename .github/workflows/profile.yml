@@ -21,7 +21,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - name: Count authored commits across accessible repositories
+      - name: Aggregate commit counts and language shares
         run: node src/commits.mjs
         env:
           METRICS_TOKEN: ${{ secrets.METRICS_TOKEN }}

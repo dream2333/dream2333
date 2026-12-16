@@ -84,7 +84,6 @@ export function timeline(events: Event[]) {
 type Repo = {
   stargazerCount: number;
   isFork: boolean;
-  languages: { edges: { size: number; node: { name: string } }[] };
 };
 type Project = {
   nameWithOwner: string;
@@ -105,8 +104,12 @@ type Day = { date: string; weekday: number; contributionCount: number };
 export type Snapshot = {
   repos: Repo[];
   weeks: { contributionDays: Day[] }[];
-  projects: Project[];
-  activity: ReturnType<typeof timeline>;
+  projects: (Project & { submitted: number })[];
+  organizations: string[];
+  languages: [string, number][];
+  company: string;
+  website: string;
+  activity: (ReturnType<typeof timeline>[number] & { title: string })[];
   prs: { open: number; closed: number; merged: number };
   issues: { open: number; closed: number };
   avatar: string;
@@ -138,10 +141,10 @@ export async function load(): Promise<Snapshot> {
   const search = (key: string, q: string) =>
     `${key}:search(query:"is:public author:${user} ${q}",type:ISSUE){issueCount}`;
   const query = `query{
- user(login:"${user}"){
+ user(login:"${user}"){company websiteUrl
  repositories(first:100,privacy:PUBLIC,ownerAffiliations:OWNER){
  pageInfo{hasNextPage}
- nodes{isFork stargazerCount languages(first:100){edges{size node{name}}}}
+ nodes{isFork stargazerCount}
  }
  contributionsCollection{contributionCalendar{weeks{contributionDays{weekday date contributionCount}}}}
 
@@ -152,9 +155,10 @@ export async function load(): Promise<Snapshot> {
  ${search("openIssue", "is:issue is:open")}
  ${search("closedIssue", "is:issue is:closed")}
  }`;
-  const [result, events] = await Promise.all([
+  const [result, events, orgs] = await Promise.all([
     api("graphql", query),
     api("users/" + user + "/events/public?per_page=100"),
+    api("users/" + user + "/orgs"),
   ]);
   const d = result.data,
     profile = d.user;
@@ -174,7 +178,41 @@ export async function load(): Promise<Snapshot> {
       if (node?.repository) projects.push(node.repository);
     cursor = pageInfo.hasNextPage ? pageInfo.endCursor : null;
   } while (cursor);
+  const top = topProjects(projects);
+  const queries = top.map((repo, i) =>
+    search("p" + i, "is:pr repo:" + repo.nameWithOwner),
+  );
+  const counts = queries.length
+    ? (await api("graphql", "query{" + queries.join(" ") + "}")).data
+    : {};
+  const activity = await Promise.all(
+    timeline(events).map(async (e) => {
+      const path = e.url
+        .slice("https://github.com/".length)
+        .replace("/pull/", "/issues/")
+        .replace("/commit/", "/commits/");
+      let title = "";
+      try {
+        const item = await api("repos/" + path);
+        title = (item.commit?.message ?? item.title ?? "")
+          .split(/\r?\n/)[0]
+          .trim();
+      } catch {
+        /* Retain the public reference if its details are no longer available. */
+      }
+      return { ...e, title };
+    }),
+  );
+  const website = new URL(profile.websiteUrl);
+  if (!["http:", "https:"].includes(website.protocol))
+    throw Error("Unexpected website URL");
   return {
+    languages: JSON.parse(
+      Buffer.from(process.env.LANGUAGE_SHARES ?? "", "base64").toString(),
+    ),
+    company: profile.company,
+    website: website.href,
+    organizations: orgs.map((o: { login: string }) => o.login).sort(),
     repos: profile.repositories.nodes,
     weeks: profile.contributionsCollection.contributionCalendar.weeks,
     avatar,
@@ -186,7 +224,10 @@ export async function load(): Promise<Snapshot> {
       merged: d.mergedPR.issueCount,
     },
     issues: { open: d.openIssue.issueCount, closed: d.closedIssue.issueCount },
-    projects: topProjects(projects),
-    activity: timeline(events),
+    projects: top.map((repo, i) => ({
+      ...repo,
+      submitted: counts["p" + i].issueCount,
+    })),
+    activity,
   };
 }

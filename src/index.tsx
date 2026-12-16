@@ -49,13 +49,7 @@ const repos = data.repos.filter((r) => !r.isFork);
 const days = weeks.flatMap((w) => w.contributionDays);
 const total = days.reduce((n, d) => n + d.contributionCount, 0);
 const stars = repos.reduce((n, r) => n + r.stargazerCount, 0);
-const languages = new Map<string, number>();
-for (const r of repos)
-  for (const e of r.languages.edges)
-    languages.set(e.node.name, (languages.get(e.node.name) ?? 0) + e.size);
-const ranked = [...languages].sort((a, b) => b[1] - a[1]);
-const bytes = ranked.reduce((n, e) => n + e[1], 0);
-const fonts = (
+const fonts: { name: string; weight: 500 | 700; data: Buffer }[] = (
   [
     ["space-grotesk", 700],
     ["space-grotesk", 500],
@@ -68,6 +62,14 @@ const fonts = (
     `node_modules/@fontsource/${name}/files/${name}-latin-${weight}-normal.woff`,
   ),
 }));
+if (activity.some((a) => /[^\x00-\xff]/u.test(a.title)))
+  fonts.push({
+    name: "noto-sans-sc",
+    weight: 500,
+    data: readFileSync(
+      "node_modules/@fontsource/noto-sans-sc/files/noto-sans-sc-chinese-simplified-500-normal.woff",
+    ),
+  });
 const preview = process.argv.includes("--preview");
 if (preview) mkdirSync(".preview", { recursive: true });
 for (const dark of [true, false])
@@ -98,6 +100,7 @@ for (const dark of [true, false])
       color = ink,
       weight: 500 | 700 = 500,
       mono = false,
+      maxWidth?: number,
     ) {
       items.push(
         <div
@@ -111,6 +114,13 @@ for (const dark of [true, false])
             fontWeight: weight,
             fontFamily: mono ? "ibm-plex-mono" : "space-grotesk",
             whiteSpace: "nowrap",
+            ...(maxWidth
+              ? ({
+                  maxWidth,
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                } as const)
+              : {}),
             lineHeight: 1.2,
           }}
         >
@@ -151,18 +161,41 @@ for (const dark of [true, false])
       text(x, y, s, 17, ink, 700);
     shapes += orbit(
       mobile ? 337 : 380,
-      mobile ? 47 : 54,
+      mobile ? 50 : 59,
       mobile ? 0.3 : 0.34,
       dark,
     );
-    for (let j = 0; j < 3; j++)
-      shapes += `<path d="M${p + j * 5} 33l5 -11" stroke="${mint}" stroke-width="2.6"/>`;
-    text(p + 24, 19, "DATA ENGINEER", 12, mint, 500, true);
-    shapes += `<defs><clipPath id="avatar"><circle cx="${p + 19}" cy="59" r="19"/></clipPath></defs><image x="${p}" y="40" width="38" height="38" clip-path="url(#avatar)" href="${data.avatar}"/><circle cx="${p + 19}" cy="59" r="19" fill="none" stroke="${mint}" stroke-width="1.25"/>`;
-    text(p + 49, 38, user, 36, ink, 700);
-    text(p, 86, "Reverse engineering · Web scraping · ETL", 14, muted);
+    shapes += `<defs><clipPath id="avatar"><circle cx="${p + 19}" cy="36" r="19"/></clipPath></defs><image x="${p}" y="17" width="38" height="38" clip-path="url(#avatar)" href="${data.avatar}"/><circle cx="${p + 19}" cy="36" r="19" fill="none" stroke="${mint}" stroke-width="1.25"/>`;
+    text(p + 48, 14, user, 34, ink, 700);
+    icon("organization", p, 65, mint, 15);
+    text(p + 21, 64, data.company, 14, ink, 500, false, 80);
+    icon("briefcase", p + 99, 65, mint, 15);
+    text(p + 121, 64, "Data Engineer", 14, ink);
+    icon("globe", p, 88, colors[1], 14);
+    text(
+      p + 21,
+      86,
+      new URL(data.website).hostname,
+      14,
+      colors[1],
+      500,
+      false,
+      225,
+    );
+    icon("arrow-up-right", p + 153, 88, colors[1], 13);
+    icon("people", p, 110, muted, 15);
+    text(
+      p + 21,
+      109,
+      data.organizations.map((o) => "@" + o).join("   ·   "),
+      13,
+      muted,
+      500,
+      false,
+      mobile ? 353 : 310,
+    );
     const heatX = mobile ? p : 480,
-      heatY = mobile ? 120 : 23;
+      heatY = mobile ? 143 : 29;
     text(heatX, heatY, count(total) + " contributions", 15, ink, 700);
     text(W - p - 74, heatY + 2, "LAST 12 MO", 12, muted, 500, true);
     const step = (W - p - heatX) / weeks.length;
@@ -195,6 +228,15 @@ for (const dark of [true, false])
       gray = dark ? "#455873" : "#a2b3cc";
     const metrics = [
       [
+        "git-commit",
+        commits,
+        "Commits · 1y",
+        [
+          [recent, "last 30d", purple],
+          [commits - recent, "prior", gray],
+        ],
+      ],
+      [
         "git-pull-request",
         prs.open + prs.closed + prs.merged,
         "Pull requests",
@@ -214,15 +256,6 @@ for (const dark of [true, false])
         ],
       ],
       [
-        "git-commit",
-        commits,
-        "Commits · 1y",
-        [
-          [recent, "last 30d", purple],
-          [commits - recent, "prior", gray],
-        ],
-      ],
-      [
         "repo",
         data.repos.length,
         "Repositories",
@@ -232,12 +265,12 @@ for (const dark of [true, false])
         ],
       ],
     ] as const;
-    const sy = mobile ? 214 : 124;
+    const sy = mobile ? 237 : 141;
     rule(sy);
     metrics.forEach(([symbol, n, label, parts], i) => {
-      const x = p + (mobile ? (i % 2) * 201 : [0, 240, 424, 638][i]),
+      const x = p + (mobile ? (i % 2) * 201 : [0, 214, 454, 638][i]),
         y = sy + 12 + (mobile ? Math.floor(i / 2) * 79 : 0);
-      const width = mobile ? 179 : [211, 155, 185, 186][i];
+      const width = mobile ? 179 : [185, 211, 155, 186][i];
       icon(symbol, x, y + 6, colors[i], 18);
       text(x + 24, y, count(n), mobile ? 21 : 23, ink, 700);
       text(
@@ -258,7 +291,7 @@ for (const dark of [true, false])
           x +
           (parts.length === 3
             ? (mobile ? [0, 68, 120] : [0, 80, 143])[j]
-            : j * (i === 2 ? 96 : i === 3 ? 94 : 71));
+            : j * (i === 0 ? 96 : i === 3 ? 94 : 71));
         rect(dx, y + 51, 6, 6, c, 3);
         text(
           dx + 10,
@@ -269,27 +302,26 @@ for (const dark of [true, false])
         );
       });
     });
-    const split = mobile ? 384 : 213;
+    const split = mobile ? 407 : 230;
     rule(split);
     const top = split + 18;
     title(p, top, "Open source");
-    text(p + 116, top + 4, "MERGED PRs", 11, purple, 500, true);
+
     const starX = mobile ? 272 : 306,
-      forkX = mobile ? 354 : 390;
+      prX = mobile ? 354 : 390;
     function star(x: number, y: number) {
       shapes += `<path transform="translate(${x} ${y}) scale(.75)" d="M9 0l2.7 5.8 6.3.8-4.6 4.5 1.2 6.3L9 14.3l-5.6 3.1 1.2-6.3L0 6.6l6.3-.8Z" fill="${dark ? "#ffd084" : "#ab6200"}"/>`;
     }
-    function fork(x: number, y: number) {
-      shapes += `<g transform="translate(${x} ${y})" stroke="${muted}" fill="none" stroke-width="1.4"><path d="M2 4v2q0 1 5 2 5-1 5-2V4M7 8v3"/><circle cx="2" cy="2" r="1.7"/><circle cx="12" cy="2" r="1.7"/><circle cx="7" cy="13" r="1.7"/></g>`;
-    }
+    text(starX - 19, top + 4, "STARS", 11, muted, 500, true);
+    text(prX - 19, top + 4, "MY PRs", 11, purple, 500, true);
     projects.forEach((repo, i) => {
       const y = top + 37 + 29 * i;
       text(p, y + 1, "0" + (i + 1), 12, muted, 500, true);
       text(p + 27, y, shorten(repo.nameWithOwner, mobile ? 24 : 28), 14, ink);
       star(starX - 19, y + 2);
       text(starX, y, compact(repo.stargazerCount), 13, ink, 500, true);
-      fork(forkX - 19, y + 1);
-      text(forkX, y, compact(repo.forkCount), 13, muted, 500, true);
+      icon("git-pull-request", prX - 19, y + 1, purple, 14);
+      text(prX, y, count(repo.submitted), 13, muted, 500, true);
     });
     const ax = mobile ? p : 486,
       ay = mobile ? top + 194 : top;
@@ -303,8 +335,26 @@ for (const dark of [true, false])
     activity.forEach((e, i) => {
       const y = ay + 34 + 49 * i;
       rect(ax, y + 5, 9, 9, colors[i], 5);
-      text(ax + 19, y, e.action, 14, colors[i], 700);
-      text(ax + 19, y + 19, shorten(e.label, 39), 14, ink);
+      text(
+        ax + 19,
+        y,
+        e.action + " " + e.label,
+        12,
+        colors[i],
+        700,
+        false,
+        W - p - ax - 75,
+      );
+      text(
+        ax + 19,
+        y + 18,
+        e.title || e.label,
+        14,
+        ink,
+        500,
+        false,
+        W - p - ax - 19,
+      );
       text(
         W - p - 48,
         y + 1,
@@ -317,18 +367,24 @@ for (const dark of [true, false])
     });
     const ly = ay + 195;
     rule(ly);
-    const list = ranked.slice(0, 4);
-    list.push(["Other", bytes - list.reduce((n, e) => n + e[1], 0)]);
+    const list = data.languages;
     let left = p;
     list.forEach(([name, size], i) => {
-      const w = ((W - 2 * p) * size) / bytes;
+      const w = ((W - 2 * p) * size) / 100;
       const logo = logos[name];
-      const color = logo ? "#" + logo.hex : muted;
+      const color =
+        name === "Rust"
+          ? dark
+            ? "#f5a079"
+            : "#ac451c"
+          : logo
+            ? "#" + logo.hex
+            : muted;
       rect(left, ly + 17, Math.max(0, w - 2), 6, color, 3);
       left += w;
       const x = mobile
-          ? p + [0, 145, 263, 0, 145][i]
-          : p + [0, 166, 302, 463, 583][i],
+          ? p + [0, 96, 228, 0, 96, 228][i]
+          : p + [0, 98, 245, 365, 456, 595][i],
         y = ly + 34 + (mobile && i >= 3 ? 23 : 0);
       if (logo) {
         if (name === "JavaScript" || name === "TypeScript")
@@ -338,14 +394,14 @@ for (const dark of [true, false])
       text(
         x + 21,
         y,
-        name + " " + Math.round((100 * size) / bytes) + "%",
+        name + " " + Math.round((100 * size) / 100) + "%",
         mobile ? 12 : 13,
         muted,
       );
     });
-    star(mobile ? 305 : W - 138, ly + (mobile ? 59 : 36));
+    star(mobile ? 337 : W - 138, ly + (mobile ? 59 : 36));
     text(
-      mobile ? 325 : W - 117,
+      mobile ? 354 : W - 117,
       ly + (mobile ? 57 : 34),
       count(stars) + " stars",
       13,
@@ -359,7 +415,13 @@ function shorten(value: string, max: number) {
   return value.slice(0, max - 12) + "..." + value.slice(-9);
 }
 const alt = [
-  user + " · Data engineer",
+  user +
+    " · Data engineer at " +
+    data.company +
+    " · " +
+    data.website +
+    " · " +
+    data.organizations.join(", "),
   total + " contributions in the last year",
   prs.merged + " merged PRs",
   issues.open + " open issues",
@@ -371,11 +433,11 @@ const alt = [
 ].join(" · ");
 writeFileSync(
   "README.md",
-  `<picture>
+  `<p><a href="${data.website}"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/profile-dark-mobile.svg">
   <source media="(max-width: 600px)" srcset="assets/profile-light-mobile.svg">
   <source media="(prefers-color-scheme: dark)" srcset="assets/profile-dark.svg">
-  <img width="100%" src="assets/profile-light.svg" alt="${alt}">
-</picture>
+  <img width="100%" src="assets/profile-light.svg" alt="${alt.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;")}">
+</picture></a></p>
 `,
 );
