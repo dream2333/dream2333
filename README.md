@@ -9,7 +9,7 @@
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/overview-dark-mobile.svg">
   <source media="(max-width: 600px)" srcset="assets/overview-light-mobile.svg">
   <source media="(prefers-color-scheme: dark)" srcset="assets/overview-dark.svg">
-  <img width="100%" src="assets/overview-light.svg" alt="1663 contributions over the last year · 183 stars · 15 external PRs merged · 24 original repos">
+  <img width="100%" src="assets/overview-light.svg" alt="1664 contributions over the last year · 183 stars · 15 external PRs merged · 24 original repos">
 </picture>
 
 ## Open source contributions
