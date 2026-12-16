@@ -109,11 +109,32 @@ export type Snapshot = {
   activity: ReturnType<typeof timeline>;
   prs: { open: number; closed: number; merged: number };
   issues: { open: number; closed: number };
+  avatar: string;
   commits: number;
   recent: number;
 };
 export async function load(): Promise<Snapshot> {
-  const from = new Date(Date.now() - 30 * 86400000).toISOString();
+  const commits = Number(process.env.YEAR_COMMITS),
+    recent = Number(process.env.MONTH_COMMITS);
+  if (
+    !Number.isSafeInteger(commits) ||
+    !Number.isSafeInteger(recent) ||
+    recent < 0 ||
+    recent > commits
+  )
+    throw Error("Run src/commits.mjs first");
+  const image = await fetch(
+    "https://avatars.githubusercontent.com/u/39302391?s=128",
+    { signal: AbortSignal.timeout(20000) },
+  );
+  const mime = image.headers.get("content-type");
+  if (!image.ok || !["image/jpeg", "image/png"].includes(mime ?? ""))
+    throw Error("Avatar unavailable");
+  const avatar =
+    "data:" +
+    mime +
+    ";base64," +
+    Buffer.from(await image.arrayBuffer()).toString("base64");
   const search = (key: string, q: string) =>
     `${key}:search(query:"is:public author:${user} ${q}",type:ISSUE){issueCount}`;
   const query = `query{
@@ -122,8 +143,8 @@ export async function load(): Promise<Snapshot> {
  pageInfo{hasNextPage}
  nodes{isFork stargazerCount languages(first:100){edges{size node{name}}}}
  }
- contributionsCollection{totalCommitContributions contributionCalendar{weeks{contributionDays{weekday date contributionCount}}}}
- month:contributionsCollection(from:"${from}"){totalCommitContributions}
+ contributionsCollection{contributionCalendar{weeks{contributionDays{weekday date contributionCount}}}}
+
  }
  ${search("openPR", "is:pr is:open")}
  ${search("closedPR", "is:pr is:closed is:unmerged")}
@@ -156,8 +177,9 @@ export async function load(): Promise<Snapshot> {
   return {
     repos: profile.repositories.nodes,
     weeks: profile.contributionsCollection.contributionCalendar.weeks,
-    commits: profile.contributionsCollection.totalCommitContributions,
-    recent: profile.month.totalCommitContributions,
+    avatar,
+    commits,
+    recent,
     prs: {
       open: d.openPR.issueCount,
       closed: d.closedPR.issueCount,

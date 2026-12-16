@@ -1,3 +1,40 @@
+import octicons from "@primer/octicons";
+import {
+  siJavascript,
+  siTypescript,
+  siPython,
+  siKotlin,
+  siGo,
+  siVuedotjs,
+  siRust,
+  siC,
+  siCplusplus,
+  siSwift,
+  siRuby,
+  siDart,
+  siPhp,
+  siHtml5,
+  siCss,
+  siGnubash,
+} from "simple-icons";
+const logos: Record<string, typeof siJavascript> = {
+  JavaScript: siJavascript,
+  TypeScript: siTypescript,
+  Python: siPython,
+  Kotlin: siKotlin,
+  Go: siGo,
+  Vue: siVuedotjs,
+  Rust: siRust,
+  C: siC,
+  "C++": siCplusplus,
+  Swift: siSwift,
+  Ruby: siRuby,
+  Dart: siDart,
+  PHP: siPhp,
+  HTML: siHtml5,
+  CSS: siCss,
+  Shell: siGnubash,
+};
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import satori from "satori";
 import { Resvg } from "@resvg/resvg-js";
@@ -121,7 +158,8 @@ for (const dark of [true, false])
     for (let j = 0; j < 3; j++)
       shapes += `<path d="M${p + j * 5} 33l5 -11" stroke="${mint}" stroke-width="2.6"/>`;
     text(p + 24, 19, "DATA ENGINEER", 12, mint, 500, true);
-    text(p, 38, user, 37, ink, 700);
+    shapes += `<defs><clipPath id="avatar"><circle cx="${p + 19}" cy="59" r="19"/></clipPath></defs><image x="${p}" y="40" width="38" height="38" clip-path="url(#avatar)" href="${data.avatar}"/><circle cx="${p + 19}" cy="59" r="19" fill="none" stroke="${mint}" stroke-width="1.25"/>`;
+    text(p + 49, 38, user, 36, ink, 700);
     text(p, 86, "Reverse engineering · Web scraping · ETL", 14, muted);
     const heatX = mobile ? p : 480,
       heatY = mobile ? 120 : 23;
@@ -143,34 +181,95 @@ for (const dark of [true, false])
         );
       }),
     );
+    function icon(
+      name: keyof typeof octicons,
+      x: number,
+      y: number,
+      color: string,
+      size = 16,
+    ) {
+      shapes += `<g transform="translate(${x} ${y}) scale(${size / 16})" fill="${color}">${octicons[name].heights[16]!.path}</g>`;
+    }
+    const blue = colors[1],
+      coral = dark ? "#fc8796" : "#c93950",
+      gray = dark ? "#455873" : "#a2b3cc";
     const metrics = [
       [
+        "git-pull-request",
         prs.open + prs.closed + prs.merged,
         "Pull requests",
-        `${prs.merged} merged · ${prs.open} open · ${prs.closed} closed`,
+        [
+          [prs.merged, "merged", purple],
+          [prs.open, "open", mint],
+          [prs.closed, "closed", coral],
+        ],
       ],
       [
+        "issue-opened",
         issues.open + issues.closed,
         "Issues",
-        `${issues.open} open · ${issues.closed} closed`,
+        [
+          [issues.open, "open", mint],
+          [issues.closed, "closed", purple],
+        ],
       ],
-      [commits, "Commits · 1y", `${recent} in the last 30 days`],
       [
+        "git-commit",
+        commits,
+        "Commits · 1y",
+        [
+          [recent, "last 30d", purple],
+          [commits - recent, "prior", gray],
+        ],
+      ],
+      [
+        "repo",
         data.repos.length,
         "Repositories",
-        `${repos.length} original · ${data.repos.length - repos.length} forks`,
+        [
+          [repos.length, "original", colors[3]],
+          [data.repos.length - repos.length, "forks", blue],
+        ],
       ],
     ] as const;
     const sy = mobile ? 214 : 124;
     rule(sy);
-    metrics.forEach(([n, label, detail], i) => {
-      const x = p + (mobile ? (i % 2) * 201 : [0, 244, 425, 638][i]),
-        y = sy + 14 + (mobile ? Math.floor(i / 2) * 67 : 0);
-      text(x, y, count(n), 26, colors[i], 700);
-      text(x + count(n).length * 16 + 9, y + 9, label, 14, ink, 700);
-      text(x, y + 36, detail, mobile ? 12 : 13, muted);
+    metrics.forEach(([symbol, n, label, parts], i) => {
+      const x = p + (mobile ? (i % 2) * 201 : [0, 240, 424, 638][i]),
+        y = sy + 12 + (mobile ? Math.floor(i / 2) * 79 : 0);
+      const width = mobile ? 179 : [211, 155, 185, 186][i];
+      icon(symbol, x, y + 6, colors[i], 18);
+      text(x + 24, y, count(n), mobile ? 21 : 23, ink, 700);
+      text(
+        x + 32 + count(n).length * (mobile ? 12 : 13),
+        y + 7,
+        label,
+        mobile ? 12 : 13,
+        muted,
+        700,
+      );
+      let pos = x;
+      if (!n) rect(x, y + 34, width, 5, edge, 2);
+      parts.forEach(([value, status, c], j) => {
+        const w = n ? (width * value) / n : 0;
+        if (w > 0) rect(pos, y + 34, Math.max(1, w - 1.5), 5, c, 2);
+        pos += w;
+        const dx =
+          x +
+          (parts.length === 3
+            ? (mobile ? [0, 68, 120] : [0, 80, 143])[j]
+            : j * (i === 2 ? 96 : i === 3 ? 94 : 71));
+        rect(dx, y + 51, 6, 6, c, 3);
+        text(
+          dx + 10,
+          y + 46,
+          count(value) + " " + status,
+          mobile ? 11 : 12,
+          muted,
+        );
+      });
     });
-    const split = mobile ? 359 : 207;
+    const split = mobile ? 384 : 213;
     rule(split);
     const top = split + 18;
     title(p, top, "Open source");
@@ -223,15 +322,21 @@ for (const dark of [true, false])
     let left = p;
     list.forEach(([name, size], i) => {
       const w = ((W - 2 * p) * size) / bytes;
-      rect(left, ly + 17, Math.max(0, w - 2), 6, colors[i], 3);
+      const logo = logos[name];
+      const color = logo ? "#" + logo.hex : muted;
+      rect(left, ly + 17, Math.max(0, w - 2), 6, color, 3);
       left += w;
       const x = mobile
           ? p + [0, 145, 263, 0, 145][i]
           : p + [0, 166, 302, 463, 583][i],
         y = ly + 34 + (mobile && i >= 3 ? 23 : 0);
-      rect(x, y + 4, 8, 8, colors[i], 4);
+      if (logo) {
+        if (name === "JavaScript" || name === "TypeScript")
+          rect(x, y, 15, 15, name === "JavaScript" ? "#171c24" : "#fff", 2);
+        shapes += `<path transform="translate(${x} ${y}) scale(.625)" fill="${color}" d="${logo.path}"/>`;
+      } else icon("code", x, y, color, 15);
       text(
-        x + 14,
+        x + 21,
         y,
         name + " " + Math.round((100 * size) / bytes) + "%",
         mobile ? 12 : 13,
@@ -258,7 +363,8 @@ const alt = [
   total + " contributions in the last year",
   prs.merged + " merged PRs",
   issues.open + " open issues",
-  commits + " commits in the last year",
+  commits +
+    " authored commits across public and private repositories in the last year",
   data.repos.length + " public repositories",
   "Open source: " + projects.map((p) => p.nameWithOwner).join(", "),
   ...activity.map((e) => e.action + " " + e.label),
