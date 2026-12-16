@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { timeline, user } from "./data.js";
+import { timeline, user, topProjects } from "./data.js";
 
 const review = {
   type: "PullRequestReviewEvent",
@@ -43,4 +43,15 @@ test("accept compact push events without messages and cap the feed", () => {
   );
   assert.equal(rows.length, 3);
   assert.equal(rows[0].url, "https://github.com/a/repo0/commit/" + head);
+});
+test("rank five distinct projects by stars and break ties by forks", () => {
+  const projects = [1, 2, 3, 4, 5, 6].map((n) => ({
+    nameWithOwner: "a/r" + n,
+    stargazerCount: Math.min(n, 5),
+    forkCount: n,
+  }));
+  assert.deepEqual(
+    topProjects([...projects, projects[5]]).map((p) => p.nameWithOwner),
+    ["a/r6", "a/r5", "a/r4", "a/r3", "a/r2"],
+  );
 });

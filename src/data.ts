@@ -1,18 +1,4 @@
 export const user = "dream2333";
-export const selected = [
-  ["PythonVMP", "Virtual machine obfuscation for Python bytecode"],
-  ["mmap-bloom-filter", "Memory-mapped Bloom filter for large datasets"],
-  ["PyFastMurmurHash3", "A native C extension for fast hashing in Python"],
-];
-export const contributions = [
-  [
-    "remix-run/react-router",
-    15710,
-    "Fix blocker registration inside React Activity",
-  ],
-  ["pingdotgg/t3code", 54539, "Reduce GitLab requests during startup"],
-  ["jxlil/scrapy-impersonate", 34, "Add SOCKS proxy support"],
-] as const;
 
 async function api(path: string, query?: string) {
   const token = process.env.GH_TOKEN;
@@ -95,43 +81,90 @@ export function timeline(events: Event[]) {
   }
   return rows;
 }
-export type Repo = {
-  name: string;
+type Repo = {
   stargazerCount: number;
-  primaryLanguage: { name: string } | null;
+  isFork: boolean;
   languages: { edges: { size: number; node: { name: string } }[] };
 };
-export type Day = { date: string; contributionCount: number; weekday: number };
+type Project = {
+  nameWithOwner: string;
+  stargazerCount: number;
+  forkCount: number;
+};
+export function topProjects(projects: Project[]) {
+  return [...new Map(projects.map((p) => [p.nameWithOwner, p])).values()]
+    .sort(
+      (a, b) =>
+        b.stargazerCount - a.stargazerCount ||
+        b.forkCount - a.forkCount ||
+        a.nameWithOwner.localeCompare(b.nameWithOwner),
+    )
+    .slice(0, 5);
+}
+type Day = { date: string; weekday: number; contributionCount: number };
 export type Snapshot = {
   repos: Repo[];
   weeks: { contributionDays: Day[] }[];
-  merged: number;
+  projects: Project[];
   activity: ReturnType<typeof timeline>;
+  prs: { open: number; closed: number; merged: number };
+  issues: { open: number; closed: number };
+  commits: number;
+  recent: number;
 };
 export async function load(): Promise<Snapshot> {
+  const from = new Date(Date.now() - 30 * 86400000).toISOString();
+  const search = (key: string, q: string) =>
+    `${key}:search(query:"is:public author:${user} ${q}",type:ISSUE){issueCount}`;
+  const query = `query{
+ user(login:"${user}"){
+ repositories(first:100,privacy:PUBLIC,ownerAffiliations:OWNER){
+ pageInfo{hasNextPage}
+ nodes{isFork stargazerCount languages(first:100){edges{size node{name}}}}
+ }
+ contributionsCollection{totalCommitContributions contributionCalendar{weeks{contributionDays{weekday date contributionCount}}}}
+ month:contributionsCollection(from:"${from}"){totalCommitContributions}
+ }
+ ${search("openPR", "is:pr is:open")}
+ ${search("closedPR", "is:pr is:closed is:unmerged")}
+ ${search("mergedPR", "is:pr is:merged")}
+ ${search("openIssue", "is:issue is:open")}
+ ${search("closedIssue", "is:issue is:closed")}
+ }`;
   const [result, events] = await Promise.all([
-    api(
-      "graphql",
-      `query {
-    user(login:"${user}"){
-      repositories(first:100,ownerAffiliations:OWNER,privacy:PUBLIC,isFork:false){
-        pageInfo{hasNextPage}
-        nodes{name stargazerCount primaryLanguage{name} languages(first:100){edges{size node{name}}}}
-      }
-      contributionsCollection{contributionCalendar{weeks{contributionDays{weekday date contributionCount}}}}
-    }
-    search(query:"is:pr is:merged author:${user} is:public -user:${user}",type:ISSUE){issueCount}
-  }`,
-    ),
+    api("graphql", query),
     api("users/" + user + "/events/public?per_page=100"),
   ]);
-  const { user: profile, search } = result.data;
+  const d = result.data,
+    profile = d.user;
   if (profile.repositories.pageInfo.hasNextPage)
     throw Error("Paginate repositories before publishing");
+  const projects: Project[] = [];
+  let cursor: string | null = null;
+  do {
+    const page = await api(
+      "graphql",
+      `query{search(query:"is:pr is:merged author:${user} is:public -user:${user}",type:ISSUE,first:100,after:${JSON.stringify(cursor)}){
+ pageInfo{hasNextPage endCursor}
+ nodes{... on PullRequest{repository{nameWithOwner stargazerCount forkCount}}}}}`,
+    );
+    const { nodes, pageInfo } = page.data.search;
+    for (const node of nodes)
+      if (node?.repository) projects.push(node.repository);
+    cursor = pageInfo.hasNextPage ? pageInfo.endCursor : null;
+  } while (cursor);
   return {
     repos: profile.repositories.nodes,
     weeks: profile.contributionsCollection.contributionCalendar.weeks,
-    merged: search.issueCount,
+    commits: profile.contributionsCollection.totalCommitContributions,
+    recent: profile.month.totalCommitContributions,
+    prs: {
+      open: d.openPR.issueCount,
+      closed: d.closedPR.issueCount,
+      merged: d.mergedPR.issueCount,
+    },
+    issues: { open: d.openIssue.issueCount, closed: d.closedIssue.issueCount },
+    projects: topProjects(projects),
     activity: timeline(events),
   };
 }
