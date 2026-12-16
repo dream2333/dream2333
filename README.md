@@ -9,7 +9,7 @@
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/overview-dark-mobile.svg">
   <source media="(max-width: 600px)" srcset="assets/overview-light-mobile.svg">
   <source media="(prefers-color-scheme: dark)" srcset="assets/overview-dark.svg">
-  <img width="100%" src="assets/overview-light.svg" alt="1662 contributions over the last year · 183 stars · 15 external PRs merged · 24 original repos">
+  <img width="100%" src="assets/overview-light.svg" alt="1663 contributions over the last year · 183 stars · 15 external PRs merged · 24 original repos">
 </picture>
 
 ## Open source contributions
@@ -60,6 +60,6 @@
 
 ## Recent activity
 
-- `2026-12-16`  Reviewed [pingdotgg/t3code#57263](https://github.com/pingdotgg/t3code/issues/57263)
-- `2026-12-16`  Reviewed [pingdotgg/t3code#53117](https://github.com/pingdotgg/t3code/issues/53117)
+- `2026-12-16`  Reviewed [pingdotgg/t3code#57263](https://github.com/pingdotgg/t3code/pull/57263)
+- `2026-12-16`  Reviewed [pingdotgg/t3code#53117](https://github.com/pingdotgg/t3code/pull/53117)
 - `2026-12-15`  Pushed to [dream2333/qoder-agent-acp](https://github.com/dream2333/qoder-agent-acp/commit/f23793290a05931b5e30f2abc529609e486b219c)
