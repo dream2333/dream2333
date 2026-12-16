@@ -44,14 +44,32 @@ test("accept compact push events without messages and cap the feed", () => {
   assert.equal(rows.length, 3);
   assert.equal(rows[0].url, "https://github.com/a/repo0/commit/" + head);
 });
-test("rank five distinct projects by stars and break ties by forks", () => {
-  const projects = [1, 2, 3, 4, 5, 6].map((n) => ({
-    nameWithOwner: "a/r" + n,
-    stargazerCount: Math.min(n, 5),
-    forkCount: n,
-  }));
+test("rank all submitted PRs before limiting projects, then compare merged counts and stars", () => {
+  const submissions = (
+    nameWithOwner: string,
+    stargazerCount: number,
+    states: boolean[],
+  ) =>
+    states.map((merged) => ({
+      merged,
+      repository: { nameWithOwner, stargazerCount },
+    }));
+  const result = topProjects([
+    ...submissions("a/popular", 100000, [true]),
+    ...submissions("a/four", 1, [false, true, true, true]),
+    ...submissions("a/six", 2, [false, false, false, false, false, true]),
+    ...submissions("a/three", 4, [true, true, true]),
+    ...submissions("a/two", 1, [true, true]),
+    ...submissions("a/open", 20, [false, false]),
+  ]);
   assert.deepEqual(
-    topProjects([...projects, projects[5]]).map((p) => p.nameWithOwner),
-    ["a/r6", "a/r5", "a/r4", "a/r3", "a/r2"],
+    result.map((r) => [r.nameWithOwner, r.submitted]),
+    [
+      ["a/six", 6],
+      ["a/four", 4],
+      ["a/three", 3],
+      ["a/two", 2],
+      ["a/open", 2],
+    ],
   );
 });

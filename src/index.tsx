@@ -307,21 +307,60 @@ for (const dark of [true, false])
     const top = split + 18;
     title(p, top, "Open source");
 
-    const starX = mobile ? 272 : 306,
-      prX = mobile ? 354 : 390;
     function star(x: number, y: number) {
       shapes += `<path transform="translate(${x} ${y}) scale(.75)" d="M9 0l2.7 5.8 6.3.8-4.6 4.5 1.2 6.3L9 14.3l-5.6 3.1 1.2-6.3L0 6.6l6.3-.8Z" fill="${dark ? "#ffd084" : "#ab6200"}"/>`;
     }
-    text(starX - 19, top + 4, "STARS", 11, muted, 500, true);
-    text(prX - 19, top + 4, "MY PRs", 11, purple, 500, true);
     projects.forEach((repo, i) => {
+      const [owner, name] = repo.nameWithOwner.split("/");
       const y = top + 37 + 29 * i;
       text(p, y + 1, "0" + (i + 1), 12, muted, 500, true);
-      text(p + 27, y, shorten(repo.nameWithOwner, mobile ? 24 : 28), 14, ink);
-      star(starX - 19, y + 2);
-      text(starX, y, compact(repo.stargazerCount), 13, ink, 500, true);
-      icon("git-pull-request", prX - 19, y + 1, purple, 14);
-      text(prX, y, count(repo.submitted), 13, muted, 500, true);
+      const starsLabel = compact(repo.stargazerCount);
+      const right = mobile ? W - p : 430;
+      const starLeft = right - starsLabel.length * 7.2;
+      const subtle = dark ? "#879ab4" : "#64738a";
+      icon("star", starLeft - 16, y + 3, subtle, 12);
+      text(starLeft, y + 1, starsLabel, 12, subtle, 500, true);
+      items.push(
+        <div
+          key={items.length}
+          style={{
+            display: "flex",
+            alignItems: "center",
+            position: "absolute",
+            left: p + 27,
+            top: y - 2,
+            fontFamily: "space-grotesk",
+            fontWeight: 500,
+          }}
+        >
+          <div
+            style={{
+              fontSize: 14,
+              color: ink,
+              maxWidth: starLeft - 16 - (p + 27) - 87,
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {owner === name ? name : repo.nameWithOwner}
+          </div>
+          <div
+            style={{
+              display: "flex",
+              marginLeft: 9,
+              padding: "2px 7px",
+              borderRadius: 6,
+              backgroundColor: dark ? "#252339" : "#eae5ff",
+              color: purple,
+              fontSize: 12,
+              fontWeight: 700,
+            }}
+          >
+            {repo.submitted + " PR" + (repo.submitted === 1 ? "" : "s")}
+          </div>
+        </div>,
+      );
     });
     const ax = mobile ? p : 486,
       ay = mobile ? top + 194 : top;
@@ -410,10 +449,6 @@ for (const dark of [true, false])
     );
     await save("profile", ly + (mobile ? 90 : 68));
   }
-function shorten(value: string, max: number) {
-  if (value.length <= max) return value;
-  return value.slice(0, max - 12) + "..." + value.slice(-9);
-}
 const alt = [
   user +
     " · Data engineer at " +
@@ -428,7 +463,10 @@ const alt = [
   commits +
     " authored commits across public and private repositories in the last year",
   data.repos.length + " public repositories",
-  "Open source: " + projects.map((p) => p.nameWithOwner).join(", "),
+  "Open source: " +
+    projects
+      .map((p) => p.nameWithOwner + " (" + p.submitted + " PRs)")
+      .join(", "),
   ...activity.map((e) => e.action + " " + e.label),
 ].join(" · ");
 writeFileSync(

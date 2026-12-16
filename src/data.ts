@@ -88,14 +88,23 @@ type Repo = {
 type Project = {
   nameWithOwner: string;
   stargazerCount: number;
-  forkCount: number;
 };
-export function topProjects(projects: Project[]) {
-  return [...new Map(projects.map((p) => [p.nameWithOwner, p])).values()]
+type Contribution = Project & { submitted: number; merged: number };
+export function topProjects(pulls: { repository: Project; merged: boolean }[]) {
+  const projects = new Map<string, Contribution>();
+  for (const { repository, merged } of pulls) {
+    const key = repository.nameWithOwner;
+    const row = projects.get(key) ?? { ...repository, submitted: 0, merged: 0 };
+    row.submitted++;
+    if (merged) row.merged++;
+    projects.set(key, row);
+  }
+  return [...projects.values()]
     .sort(
       (a, b) =>
+        b.submitted - a.submitted ||
+        b.merged - a.merged ||
         b.stargazerCount - a.stargazerCount ||
-        b.forkCount - a.forkCount ||
         a.nameWithOwner.localeCompare(b.nameWithOwner),
     )
     .slice(0, 5);
@@ -104,7 +113,7 @@ type Day = { date: string; weekday: number; contributionCount: number };
 export type Snapshot = {
   repos: Repo[];
   weeks: { contributionDays: Day[] }[];
-  projects: (Project & { submitted: number })[];
+  projects: Contribution[];
   organizations: string[];
   languages: [string, number][];
   company: string;
@@ -164,27 +173,19 @@ export async function load(): Promise<Snapshot> {
     profile = d.user;
   if (profile.repositories.pageInfo.hasNextPage)
     throw Error("Paginate repositories before publishing");
-  const projects: Project[] = [];
+  const pulls: { repository: Project; merged: boolean }[] = [];
   let cursor: string | null = null;
   do {
     const page = await api(
       "graphql",
-      `query{search(query:"is:pr is:merged author:${user} is:public -user:${user}",type:ISSUE,first:100,after:${JSON.stringify(cursor)}){
+      `query{search(query:"is:pr author:${user} is:public -user:${user}",type:ISSUE,first:100,after:${JSON.stringify(cursor)}){
  pageInfo{hasNextPage endCursor}
- nodes{... on PullRequest{repository{nameWithOwner stargazerCount forkCount}}}}}`,
+ nodes{... on PullRequest{merged repository{nameWithOwner stargazerCount}}}}}`,
     );
     const { nodes, pageInfo } = page.data.search;
-    for (const node of nodes)
-      if (node?.repository) projects.push(node.repository);
+    for (const node of nodes) if (node?.repository) pulls.push(node);
     cursor = pageInfo.hasNextPage ? pageInfo.endCursor : null;
   } while (cursor);
-  const top = topProjects(projects);
-  const queries = top.map((repo, i) =>
-    search("p" + i, "is:pr repo:" + repo.nameWithOwner),
-  );
-  const counts = queries.length
-    ? (await api("graphql", "query{" + queries.join(" ") + "}")).data
-    : {};
   const activity = await Promise.all(
     timeline(events).map(async (e) => {
       const path = e.url
@@ -224,10 +225,7 @@ export async function load(): Promise<Snapshot> {
       merged: d.mergedPR.issueCount,
     },
     issues: { open: d.openIssue.issueCount, closed: d.closedIssue.issueCount },
-    projects: top.map((repo, i) => ({
-      ...repo,
-      submitted: counts["p" + i].issueCount,
-    })),
+    projects: topProjects(pulls),
     activity,
   };
 }
