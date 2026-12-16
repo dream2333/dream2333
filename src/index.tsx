@@ -259,7 +259,7 @@ function picture(name: string, alt: string, url?: string) {
   <source media="(prefers-color-scheme: dark)" srcset="${path}dark.svg">
   <img width="100%" src="${path}light.svg" alt="${alt}">
 </picture>`;
-  return url ? `<a href="${url}">${img}</a>` : img;
+  return url ? `<p><a href="${url}">${img}</a></p>` : img;
 }
 const parts = [
   picture(

@@ -14,49 +14,49 @@
 
 ## Open source contributions
 
-<a href="https://github.com/remix-run/react-router/pull/15710"><picture>
+<p><a href="https://github.com/remix-run/react-router/pull/15710"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/pr0-dark-mobile.svg">
   <source media="(max-width: 600px)" srcset="assets/pr0-light-mobile.svg">
   <source media="(prefers-color-scheme: dark)" srcset="assets/pr0-dark.svg">
   <img width="100%" src="assets/pr0-light.svg" alt="remix-run/react-router #15710 · Fix blocker registration inside React Activity">
-</picture></a>
+</picture></a></p>
 
-<a href="https://github.com/pingdotgg/t3code/pull/54539"><picture>
+<p><a href="https://github.com/pingdotgg/t3code/pull/54539"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/pr1-dark-mobile.svg">
   <source media="(max-width: 600px)" srcset="assets/pr1-light-mobile.svg">
   <source media="(prefers-color-scheme: dark)" srcset="assets/pr1-dark.svg">
   <img width="100%" src="assets/pr1-light.svg" alt="pingdotgg/t3code #54539 · Reduce GitLab requests during startup">
-</picture></a>
+</picture></a></p>
 
-<a href="https://github.com/jxlil/scrapy-impersonate/pull/34"><picture>
+<p><a href="https://github.com/jxlil/scrapy-impersonate/pull/34"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/pr2-dark-mobile.svg">
   <source media="(max-width: 600px)" srcset="assets/pr2-light-mobile.svg">
   <source media="(prefers-color-scheme: dark)" srcset="assets/pr2-dark.svg">
   <img width="100%" src="assets/pr2-light.svg" alt="jxlil/scrapy-impersonate #34 · Add SOCKS proxy support">
-</picture></a>
+</picture></a></p>
 
 ## Selected projects
 
-<a href="https://github.com/dream2333/PythonVMP"><picture>
+<p><a href="https://github.com/dream2333/PythonVMP"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/repo0-dark-mobile.svg">
   <source media="(max-width: 600px)" srcset="assets/repo0-light-mobile.svg">
   <source media="(prefers-color-scheme: dark)" srcset="assets/repo0-dark.svg">
   <img width="100%" src="assets/repo0-light.svg" alt="PythonVMP · Virtual machine obfuscation for Python bytecode">
-</picture></a>
+</picture></a></p>
 
-<a href="https://github.com/dream2333/mmap-bloom-filter"><picture>
+<p><a href="https://github.com/dream2333/mmap-bloom-filter"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/repo1-dark-mobile.svg">
   <source media="(max-width: 600px)" srcset="assets/repo1-light-mobile.svg">
   <source media="(prefers-color-scheme: dark)" srcset="assets/repo1-dark.svg">
   <img width="100%" src="assets/repo1-light.svg" alt="mmap-bloom-filter · Memory-mapped Bloom filter for large datasets">
-</picture></a>
+</picture></a></p>
 
-<a href="https://github.com/dream2333/PyFastMurmurHash3"><picture>
+<p><a href="https://github.com/dream2333/PyFastMurmurHash3"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/repo2-dark-mobile.svg">
   <source media="(max-width: 600px)" srcset="assets/repo2-light-mobile.svg">
   <source media="(prefers-color-scheme: dark)" srcset="assets/repo2-dark.svg">
   <img width="100%" src="assets/repo2-light.svg" alt="PyFastMurmurHash3 · A native C extension for fast hashing in Python">
-</picture></a>
+</picture></a></p>
 
 ## Recent activity
 
