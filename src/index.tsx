@@ -305,7 +305,7 @@ for (const dark of [true, false])
     const split = mobile ? 407 : 230;
     rule(split);
     const top = split + 18;
-    title(p, top, "Open source");
+    title(p, top, "Contributions");
 
     function star(x: number, y: number) {
       shapes += `<path transform="translate(${x} ${y}) scale(.75)" d="M9 0l2.7 5.8 6.3.8-4.6 4.5 1.2 6.3L9 14.3l-5.6 3.1 1.2-6.3L0 6.6l6.3-.8Z" fill="${dark ? "#ffd084" : "#ab6200"}"/>`;
@@ -463,7 +463,7 @@ const alt = [
   commits +
     " authored commits across public and private repositories in the last year",
   data.repos.length + " public repositories",
-  "Open source: " +
+  "Contributions: " +
     projects
       .map((p) => p.nameWithOwner + " (" + p.submitted + " PRs)")
       .join(", "),
